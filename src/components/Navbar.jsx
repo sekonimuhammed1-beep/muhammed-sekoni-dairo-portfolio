@@ -1,38 +1,18 @@
 import { useEffect, useRef, useState } from "react";
+import Icon from "./Icon.jsx";
 import { navLinks, profile } from "../config/site.js";
+import { useActiveSection, useScrolled } from "./hooks.js";
 
-export default function Navbar() {
+const ids = navLinks.map((l) => l.id);
+
+export default function Navbar({ theme, onToggleTheme }) {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("home");
-  const [scrolled, setScrolled] = useState(false);
+  const active = useActiveSection(ids);
+  const scrolled = useScrolled();
   const toggleRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Highlight the link for the section currently in view.
-  useEffect(() => {
-    const sections = navLinks
-      .map((l) => document.getElementById(l.id))
-      .filter(Boolean);
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: "-45% 0px -50% 0px" }
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, []);
-
-  // Close the mobile menu with Escape and return focus to the button.
-  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -40,53 +20,69 @@ export default function Navbar() {
         toggleRef.current?.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
   }, [open]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)");
+    const on = () => mq.matches && setOpen(false);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const close = () => setOpen(false);
 
   return (
-    <header className={`nav${scrolled ? " nav--scrolled" : ""}`}>
-      <div className="container nav__inner">
-        <a href="#home" className="brand" onClick={close} aria-label={`${profile.name}, home`}>
-          <span className="brand__mark" aria-hidden="true">{profile.initials}</span>
-          <span className="brand__name">{profile.name}</span>
+    <header className={`nav${scrolled || open ? " nav--solid" : ""}`}>
+      <div className="container nav__bar">
+        <a className="nav__brand" href="#home" onClick={close} aria-label={`${profile.name}, back to top`}>
+          <span className="nav__mark" aria-hidden="true">MS</span>
+          <span className="nav__name">{profile.name}</span>
         </a>
 
-        <nav id="primary-nav" className={`nav__links${open ? " is-open" : ""}`} aria-label="Primary">
-          <ul>
-            {navLinks.map((l) => (
-              <li key={l.id}>
-                <a
-                  href={`#${l.id}`}
-                  onClick={close}
-                  aria-current={active === l.id ? "page" : undefined}
-                  className={active === l.id ? "is-active" : ""}
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <a href="#contact" className="btn btn--primary nav__cta" onClick={close}>
-            Let&rsquo;s Connect
-          </a>
+        <nav className="nav__links" aria-label="Main">
+          {navLinks.map((l) => (
+            <a key={l.id} href={`#${l.id}`} aria-current={active === l.id ? "true" : undefined}>
+              {l.label}
+            </a>
+          ))}
         </nav>
 
-        <button
-          ref={toggleRef}
-          type="button"
-          className="nav__toggle"
-          aria-expanded={open}
-          aria-controls="primary-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className={`burger${open ? " is-open" : ""}`} aria-hidden="true">
-            <span /><span /><span />
-          </span>
-        </button>
+        <div className="nav__actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} />
+          </button>
+          <button
+            ref={toggleRef}
+            type="button"
+            className="icon-btn nav__toggle"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+          >
+            <Icon name={open ? "close" : "menu"} />
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-menu" className={`menu${open ? " menu--open" : ""}`} hidden={!open}>
+        <nav aria-label="Mobile">
+          {navLinks.map((l) => (
+            <a key={l.id} href={`#${l.id}`} onClick={close} aria-current={active === l.id ? "true" : undefined}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </header>
   );

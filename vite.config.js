@@ -3,15 +3,11 @@ import react from "@vitejs/plugin-react";
 
 // The public site URL is only needed for absolute social-preview links
 // (WhatsApp, LinkedIn and others require absolute og:image URLs).
-// On Vercel it is filled in automatically from VERCEL_PROJECT_PRODUCTION_URL.
-// If that variable is missing it falls back to root-relative links, and the
-// build still succeeds. No environment variable is required.
-// Optional override: set SITE_URL (for example for a custom domain).
+// It defaults to the production deployment. Set SITE_URL to override it
+// (for example when you add a custom domain). No variable is required.
 const siteUrl = (
   process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "")
+  "https://muhammed-sekoni-dairo-portfolio.vercel.app"
 ).replace(/\/$/, "");
 
 const injectSiteUrl = () => ({

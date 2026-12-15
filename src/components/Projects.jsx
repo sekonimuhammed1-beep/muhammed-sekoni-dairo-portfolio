@@ -1,70 +1,65 @@
+import { useRef, useState } from "react";
 import Section from "./Section.jsx";
+import ProjectDialog from "./ProjectDialog.jsx";
+import Icon from "./Icon.jsx";
+import { Cover, StatusBadge } from "./parts.jsx";
 import { projects } from "../config/site.js";
 
-function Preview({ project }) {
-  if (project.image) {
-    return (
-      <img
-        className="project__img"
-        src={project.image}
-        alt={project.imageAlt}
-        loading="lazy"
-        decoding="async"
-        width="800"
-        height="500"
-      />
-    );
-  }
-  // Neutral placeholder: clearly not a real screenshot.
-  return (
-    <div className="project__placeholder" role="img" aria-label={`Placeholder for ${project.name} screenshot`}>
-      <div className="ph__bar"><span /><span /><span /></div>
-      <div className="ph__body">
-        <span className="ph__line ph__line--w60" />
-        <span className="ph__line ph__line--w85" />
-        <span className="ph__line ph__line--w40" />
-        <span className="ph__note">Screenshot placeholder</span>
-      </div>
-    </div>
-  );
-}
-
 export default function Projects() {
+  const [selected, setSelected] = useState(null);
+  const lastTrigger = useRef(null);
+
+  const open = (p, e) => {
+    lastTrigger.current = e.currentTarget;
+    setSelected(p);
+  };
+  const close = () => {
+    setSelected(null);
+    lastTrigger.current?.focus();
+  };
+
   return (
-    <Section
-      id="projects"
-      eyebrow="Featured projects"
-      title="Things I've built and started"
-      intro="Completed work is marked separately from ongoing initiatives."
-    >
-      <div className="grid grid--2">
-        {projects.map((p) => (
-          <article key={p.name} className="card project reveal">
-            <Preview project={p} />
+    <Section id="projects" title="Featured projects" intro="What I'm building, with honest status labels. Select a project for the full detail.">
+      <div className="projects">
+        {projects.map((p, i) => (
+          <article key={p.id} className={`project${i === 0 ? " project--lead" : ""}`}>
+            <Cover project={p} />
             <div className="project__body">
               <div className="project__meta">
-                <span className={`badge badge--${p.status.toLowerCase()}`}>{p.status}</span>
+                <StatusBadge status={p.status} />
                 <span className="project__role">{p.role}</span>
               </div>
               <h3>{p.name}</h3>
-              <p>{p.description}</p>
-              <ul className="chips" aria-label="Technologies and capabilities">
-                {p.tags.map((t) => (
-                  <li key={t} className="chip chip--sm">{t}</li>
-                ))}
-              </ul>
-              {p.link ? (
-                <a className="link-arrow" href={p.link} target="_blank" rel="noopener noreferrer">
-                  {p.linkLabel} <span aria-hidden="true">&rarr;</span>
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : (
-                <p className="project__soon">Project link coming soon</p>
+              <p>{p.summary}</p>
+              {p.stack.length > 0 && (
+                <ul className="chips" aria-label={`${p.name} technologies`}>
+                  {p.stack.slice(0, 5).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
               )}
+              <div className="project__actions">
+                <button type="button" className="btn btn--primary btn--sm" onClick={(e) => open(p, e)} aria-haspopup="dialog">
+                  View project
+                </button>
+                {p.link && (
+                  <a className="btn btn--ghost btn--sm" href={p.link} target="_blank" rel="noopener noreferrer">
+                    {p.linkLabel} <Icon name="external" size={15} />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
+                {p.repo && (
+                  <a className="btn btn--ghost btn--sm" href={p.repo} target="_blank" rel="noopener noreferrer">
+                    GitHub <Icon name="github" size={15} />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
+              </div>
             </div>
           </article>
         ))}
       </div>
+      <ProjectDialog project={selected} onClose={close} />
     </Section>
   );
 }
